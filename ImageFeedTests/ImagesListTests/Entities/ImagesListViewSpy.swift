@@ -15,12 +15,21 @@ final class ImagesListViewSpy: ImagesListViewProtocol {
 
     func reloadRows(from oldCount: Int, to newCount: Int) {
         reloadCalls.append((oldCount, newCount))
+        onReload?()
     }
 
     func setLikeEnabled(_ enabled: Bool, at indexPath: IndexPath) {
         setLikeEnabledCalls.append((enabled, indexPath))
         onSetLikeEnabled?(enabled, indexPath)
     }
+
+    private(set) var liked: Bool?
+    var onReload: (() -> Void)?
+    var onRetry: ((@escaping () -> Void) -> Void)?
+
+    func setLiked(_ liked: Bool, at indexPath: IndexPath) { self.liked = liked }
+    func showPageLoading() {}
+    func showPageRetry(_ retry: @escaping () -> Void) { onRetry?(retry) }
 
     func showError(message: String) {
         shownErrors.append(message)

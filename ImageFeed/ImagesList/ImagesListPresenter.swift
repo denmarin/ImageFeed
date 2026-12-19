@@ -23,29 +23,47 @@ final class ImagesListPresenter: ImagesListPresenterProtocol {
     weak var view: ImagesListViewProtocol?
 
     private let imagesListService: ImagesListServiceProtocol
+    private let recentLikes: RecentLikes
     private let hud: ProgressHUDProviding
-    private var notificationsTask: Task<Void, Never>?
+    private var isLoading = false
+    private var pendingLikes = Set<String>()
     private let helper = ImagesListHelper()
 
-    init(imagesListService: ImagesListServiceProtocol = ImagesListService.shared, hud: ProgressHUDProviding = LiveProgressHUD()) {
+    init(
+        imagesListService: ImagesListServiceProtocol = ImagesListService.shared,
+        hud: ProgressHUDProviding = LiveProgressHUD(),
+        recentLikes: RecentLikes = RecentLikes()
+    ) {
+        self.recentLikes = recentLikes
         self.imagesListService = imagesListService
         self.hud = hud
     }
 
     var numberOfRows: Int { imagesListService.photos.count }
-    private var lastPhotosCount = 0
 
     func viewDidLoad() {
-        lastPhotosCount = imagesListService.photos.count
-        if !RuntimeEnvironment.isUnitTesting {
-            bindNotifications()
-        }
-        imagesListService.fetchPhotosNextPage()
+        if numberOfRows == 0 { loadNextPage() }
     }
 
     func willDisplayCell(at indexPath: IndexPath) {
-        if indexPath.row + 1 == imagesListService.photos.count {
-            imagesListService.fetchPhotosNextPage()
+        if indexPath.row + 1 == numberOfRows { loadNextPage() }
+    }
+
+    private func loadNextPage() {
+        guard !isLoading else { return }
+        isLoading = true
+        let oldCount = numberOfRows
+        view?.showPageLoading()
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await imagesListService.fetchPhotosNextPage()
+                isLoading = false
+                view?.reloadRows(from: oldCount, to: numberOfRows)
+            } catch {
+                isLoading = false
+                view?.showPageRetry { [weak self] in self?.loadNextPage() }
+            }
         }
     }
 
@@ -53,7 +71,11 @@ final class ImagesListPresenter: ImagesListPresenterProtocol {
     func configureCell(_ cell: ImagesListCell, at indexPath: IndexPath) {
         guard imagesListService.photos.indices.contains(indexPath.row) else { return }
         let photo = imagesListService.photos[indexPath.row]
-        cell.delegate = nil
+        cell.likeButton.isEnabled = !pendingLikes.contains(photo.id)
+        if let name = photo.assetName, let image = UIImage(named: name) {
+            cell.configure(image: image, dateText: "", isLiked: photo.isLiked)
+            return
+        }
         cell.cellImage.kf.indicatorType = .activity
         let placeholder = UIImage(named: "imagesListPlaceholder")
         let isLiked = photo.isLiked
@@ -74,22 +96,23 @@ final class ImagesListPresenter: ImagesListPresenterProtocol {
 
     func didTapLike(at indexPath: IndexPath) {
         guard imagesListService.photos.indices.contains(indexPath.row) else { return }
-        let row = indexPath.row
-        let section = indexPath.section
         let current = imagesListService.photos[indexPath.row]
-        let optimisticValue = !current.isLiked
-        Task { @MainActor [weak self] in
+        guard pendingLikes.insert(current.id).inserted else { return }
+        view?.setLikeEnabled(false, at: indexPath)
+        Task { [weak self] in
             guard let self else { return }
-            self.view?.setLikeEnabled(false, at: IndexPath(row: row, section: section))
-            self.hud.show()
+            if current.assetName == nil { hud.show() }
+            defer {
+                if current.assetName == nil { hud.dismiss() }
+                pendingLikes.remove(current.id)
+                view?.setLikeEnabled(true, at: indexPath)
+            }
             do {
-                _ = try await self.imagesListService.changeLike(photoId: current.id, isLike: optimisticValue)
-                self.hud.dismiss()
-                self.view?.setLikeEnabled(true, at: IndexPath(row: row, section: section))
+                let liked = try await imagesListService.changeLike(photoId: current.id, isLike: !current.isLiked)
+                recentLikes.update(current, isLiked: liked)
+                view?.setLiked(liked, at: indexPath)
             } catch {
-                self.hud.dismiss()
-                self.view?.setLikeEnabled(true, at: IndexPath(row: row, section: section))
-                self.view?.showError(message: (error as NSError).localizedDescription)
+                view?.showError(message: error.localizedDescription)
             }
         }
     }
@@ -103,26 +126,4 @@ final class ImagesListPresenter: ImagesListPresenterProtocol {
         }
         return nil
     }
-
-    private func bindNotifications() {
-        notificationsTask?.cancel()
-        notificationsTask = Task { [weak self] in
-            guard let self else { return }
-
-            for await _ in NotificationCenter.default.notifications(named: ImagesListService.didChangeNotification) {
-                let newCount = self.imagesListService.photos.count
-                let oldCount = self.lastPhotosCount
-                self.lastPhotosCount = newCount
-
-                await MainActor.run {
-                    self.view?.reloadRows(from: oldCount, to: newCount)
-                }
-            }
-        }
-    }
-
-    deinit {
-        notificationsTask?.cancel()
-    }
 }
-

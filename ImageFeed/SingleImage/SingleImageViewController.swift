@@ -21,6 +21,7 @@ final class SingleImageViewController: UIViewController {
     @IBAction func didTapShareButton(_ sender: Any) {
         guard let imageToShare = imageView.image else { return }
         let activityVC = UIActivityViewController(activityItems: [imageToShare], applicationActivities: nil)
+        activityVC.popoverPresentationController?.sourceView = sender as? UIView ?? imageView
         present(activityVC, animated: true)
     }
     
@@ -55,14 +56,13 @@ final class SingleImageViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
+        scrollView.minimumZoomScale = 0.1
+        scrollView.maximumZoomScale = 1.25
         if let imageURL { loadFullImage(from: imageURL) }
         
         if imageURL == nil {
             if let image { setImageAndFitByHeight(image) }
         }
-        
-        scrollView.minimumZoomScale = 0.1
-        scrollView.maximumZoomScale = 1.25
     }
     
 	private func showError() {

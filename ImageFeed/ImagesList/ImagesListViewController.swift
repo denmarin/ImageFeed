@@ -15,6 +15,9 @@ protocol ImagesListViewProtocol: AnyObject {
     func reloadRows(from oldCount: Int, to newCount: Int)
     func setLikeEnabled(_ enabled: Bool, at indexPath: IndexPath)
     func showError(message: String)
+    func setLiked(_ liked: Bool, at indexPath: IndexPath)
+    func showPageLoading()
+    func showPageRetry(_ retry: @escaping () -> Void)
 }
 
 // MARK: - View Controller
@@ -46,6 +49,7 @@ final class ImagesListViewController: UIViewController, ImagesListViewProtocol {
     // MARK: - ImagesListViewProtocol
 	func reloadRows(from oldCount: Int, to newCount: Int) {
         guard isViewLoaded else { return }
+        tableView.tableFooterView = nil
         guard newCount > oldCount else { return }
 
         let indexPaths = (oldCount..<newCount).map { IndexPath(row: $0, section: 0) }
@@ -65,6 +69,31 @@ final class ImagesListViewController: UIViewController, ImagesListViewProtocol {
         if let cell = tableView.cellForRow(at: indexPath) as? ImagesListCell {
             cell.likeButton.isEnabled = enabled
         }
+    }
+
+    func setLiked(_ liked: Bool, at indexPath: IndexPath) {
+        (tableView.cellForRow(at: indexPath) as? ImagesListCell)?.setLiked(liked)
+    }
+
+    func showPageLoading() {
+        let spinner = UIActivityIndicatorView(style: .medium)
+        spinner.color = .ypWhite
+        spinner.frame.size.height = 60
+        spinner.startAnimating()
+        tableView.tableFooterView = spinner
+    }
+
+    func showPageRetry(_ retry: @escaping () -> Void) {
+        var config = UIButton.Configuration.plain()
+        config.title = "Не удалось загрузить фото"
+        config.subtitle = "Повторить"
+        config.titleAlignment = .center
+        config.baseForegroundColor = .ypWhite
+        config.image = UIImage(systemName: "arrow.clockwise")
+        config.imagePadding = 12
+        let button = UIButton(configuration: config, primaryAction: UIAction { _ in retry() })
+        button.frame.size.height = 80
+        tableView.tableFooterView = button
     }
 
     func showError(message: String) {

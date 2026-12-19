@@ -7,7 +7,10 @@ final class ImagesListServiceFake: ImagesListServiceProtocol {
     var changeLikeCalls: [(id: String, isLike: Bool)] = []
     var changeLikeResult: Result<Bool, Error> = .success(true)
 
-    func fetchPhotosNextPage() {
+    var fetchError: Error?
+
+    func fetchPhotosNextPage() async throws {
+        if let fetchError { throw fetchError }
         fetchNextPageCalled = true
     }
 

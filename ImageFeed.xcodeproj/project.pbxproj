@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		E56E59932EC014FC0046ADE0 /* ProgressHUD in Frameworks */ = {isa = PBXBuildFile; productRef = E56E59922EC014FC0046ADE0 /* ProgressHUD */; };
-		E5C6E1AF2EBC134D0096D63C /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E5C6E1AE2EBC134D0096D63C /* WebKit.framework */; };
 		E5DDF28C2ECD076300226A8D /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = E5DDF28B2ECD076300226A8D /* Kingfisher */; };
 		E5F8458C2ECE1B7E00A4EE1C /* SwiftKeychainWrapper in Frameworks */ = {isa = PBXBuildFile; productRef = E5F8458B2ECE1B7E00A4EE1C /* SwiftKeychainWrapper */; };
 /* End PBXBuildFile section */
@@ -31,10 +30,10 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		72EC28A5EC454853B357EFA3 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		E5187EB72F083E2100C5ADF8 /* ImageFeedTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageFeedTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5BE50252E8F579E00026C73 /* ImageFeed.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ImageFeed.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5BE50452E8F57A000026C73 /* ImageFeedUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImageFeedUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		E5C6E1AE2EBC134D0096D63C /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -81,7 +80,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				E5DDF28C2ECD076300226A8D /* Kingfisher in Frameworks */,
-				E5C6E1AF2EBC134D0096D63C /* WebKit.framework in Frameworks */,
 				E5F8458C2ECE1B7E00A4EE1C /* SwiftKeychainWrapper in Frameworks */,
 				E56E59932EC014FC0046ADE0 /* ProgressHUD in Frameworks */,
 			);
@@ -100,10 +98,10 @@
 		E5BE501C2E8F579E00026C73 = {
 			isa = PBXGroup;
 			children = (
+				72EC28A5EC454853B357EFA3 /* App.xcconfig */,
 				E5BE50272E8F579E00026C73 /* ImageFeed */,
 				E5BE50482E8F57A000026C73 /* ImageFeedUITests */,
 				E5187EB82F083E2100C5ADF8 /* ImageFeedTests */,
-				E5C6E1AD2EBC134D0096D63C /* Frameworks */,
 				E5BE50262E8F579E00026C73 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -116,14 +114,6 @@
 				E5187EB72F083E2100C5ADF8 /* ImageFeedTests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		E5C6E1AD2EBC134D0096D63C /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				E5C6E1AE2EBC134D0096D63C /* WebKit.framework */,
-			);
-			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -369,6 +359,7 @@
 		};
 		E5BE504F2E8F57A000026C73 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 72EC28A5EC454853B357EFA3 /* App.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -376,6 +367,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 5P5NTW8R3K;
+				ENABLE_DEBUG_DYLIB = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ImageFeed/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -405,6 +397,7 @@
 		};
 		E5BE50502E8F57A000026C73 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 72EC28A5EC454853B357EFA3 /* App.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

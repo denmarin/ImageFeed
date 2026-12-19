@@ -11,6 +11,7 @@ protocol AuthViewControllerDelegate: AnyObject {
 }
 
 final class AuthViewController: UIViewController {
+    @IBOutlet private weak var loginButton: UIButton!
     weak var delegate: AuthViewControllerDelegate?
     private let showWebViewSegueIdentifier = "ShowWebView"
     private let oauthService = OAuth2Service.shared
@@ -20,8 +21,18 @@ final class AuthViewController: UIViewController {
         super.viewDidLoad()
         
         configureBackButton()
+        if Constants.accessKey.isEmpty || Constants.secretKey.isEmpty {
+            loginButton.isEnabled = false
+            loginButton.configuration?.title = "Вход в Unsplash не настроен"
+        }
     }
     
+    @IBAction private func showPreview(_ sender: UIButton) {
+        let preview = TabBarController(isPreview: true)
+        preview.overrideUserInterfaceStyle = .dark
+        present(preview, animated: true)
+    }
+
     private func configureBackButton() {
         navigationController?.navigationBar.backIndicatorImage = UIImage(resource: .navBackButton)
         navigationController?.navigationBar.backIndicatorTransitionMaskImage = UIImage(resource: .navBackButton)
@@ -31,7 +42,7 @@ final class AuthViewController: UIViewController {
     
     private func showAuthErrorAlert() {
         let alert = UIAlertController(
-            title: "Что-то пошло не так(",
+            title: "Ошибка входа",
             message: "Не удалось войти в систему",
             preferredStyle: .alert
         )
@@ -63,12 +74,10 @@ extension AuthViewController: WebViewViewControllerDelegate {
             guard let self = self, let vc = vc else { return }
             do {
                 UIBlockingProgressHUD.show()
-                let token = try await self.oauthService.fetchOAuthToken(code: code)
-                print("Received token: \(token)")
+                _ = try await self.oauthService.fetchOAuthToken(code: code)
                 await MainActor.run { vc.dismiss(animated: true) }
                 await self.delegate?.didAuthenticate(self)
             } catch {
-                print("Failed to fetch token: \(error)")
                 await MainActor.run { [weak self] in
                     self?.showAuthErrorAlert()
                 }

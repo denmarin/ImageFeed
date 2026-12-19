@@ -4,11 +4,11 @@
 //
 //  Created by Yury Semenyushkin on 28.11.25.
 
-import Foundation
+import UIKit
 
 protocol ImagesListServiceProtocol: AnyObject {
     var photos: [Photo] { get }
-    func fetchPhotosNextPage()
+    func fetchPhotosNextPage() async throws
     func changeLike(photoId: String, isLike: Bool) async throws -> Bool
 }
 
@@ -24,7 +24,7 @@ final class ImagesListService: ImagesListServiceProtocol {
         self.tokenStorage = tokenStorage
     }
     
-    static let didChangeNotification = Notification.Name(rawValue: "ImagesListServiceDidChange")
+    private var sessionID = UUID()
     
     private var isLoading: Bool = false
     private var didReachEnd: Bool = false
@@ -64,129 +64,83 @@ final class ImagesListService: ImagesListServiceProtocol {
         await MainActor.run {
             if let index = self.photos.firstIndex(where: { $0.id == photoId }) {
                 self.photos[index].isLiked = isLike
-                NotificationCenter.default.post(name: ImagesListService.didChangeNotification, object: self)
             }
         }
         return isLike
     }
 
     
-    func fetchPhotosNextPage() {
+    func fetchPhotosNextPage() async throws {
+        guard !isLoading, !didReachEnd else { return }
+        if let maxPages = RuntimeEnvironment.uiTestsMaxPages, lastLoadedPage >= maxPages { return }
+        let currentSession = sessionID
+        isLoading = true
+        defer { if currentSession == sessionID { isLoading = false } }
 
-        Task { [weak self] in
-            guard let self = self else { return }
-
-            let nextPage = await MainActor.run { () -> Int? in
-                if self.isLoading { return nil }
-                if self.didReachEnd { return nil }
-                // Respect UI Tests page limit if provided
-                if let maxPages = RuntimeEnvironment.uiTestsMaxPages, self.lastLoadedPage >= maxPages {
-                    self.didReachEnd = true
-                    return nil
-                }
-                self.isLoading = true
-                return self.lastLoadedPage + 1
-            }
-            guard let nextPage else { return }
-            
-            guard var components = URLComponents(string: "https://api.unsplash.com/photos/random") else {
-                await MainActor.run { self.isLoading = false }
-                return
-            }
-            components.queryItems = [
-                URLQueryItem(name: "count", value: String(self.perPage))
-            ]
-            guard let url = components.url else {
-                await MainActor.run { self.isLoading = false }
-                return
-            }
-
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-            if let token = await tokenStorage.token, !token.isEmpty {
-                  request.addValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-              } else {
-                  await MainActor.run { self.isLoading = false }
-                  print("No auth token available")
-                  return
-              }
-
-            do {
-                let (data, response) = try await session.data(for: request)
-                guard let http = response as? HTTPURLResponse else {
-                    throw ImagesListError.nonHTTPResponse
-                }
-                guard (200..<300).contains(http.statusCode) else {
-                    let body = String(data: data, encoding: .utf8)
-                    #if DEBUG
-                    if let body { print("fetchPhotosNextPage failed: status=\(http.statusCode) body=\(body)") }
-                    #endif
-                    throw ImagesListError.badStatus(code: http.statusCode, body: body)
-                }
-
-                let decoder = JSONDecoder.snakeCase()
-                decoder.dateDecodingStrategy = .iso8601
-
-                let results = try decoder.decode([PhotoResult].self, from: data)
-
-                var mapped: [Photo] = []
-                mapped.reserveCapacity(results.count)
-                for item in results {
-                    let id = item.id ?? ""
-                    let width = item.width ?? 0
-                    let height = item.height ?? 0
-
-                    let thumb = item.urls.thumb ?? ""
-                    let regular = item.urls.regular ?? ""
-                    let large = item.urls.full ?? ""
-
-                    let thumbImageURL = thumb
-                    let regularImageURL = regular
-                    let largeImageURL = large
-
-                    let photo = Photo(
-                        id: id,
-                        width: width,
-                        height: height,
-                        createdAt: item.createdAt,
-                        welcomeDescription: item.description,
-                        thumbImageURL: thumbImageURL,
-                        regularImageURL: regularImageURL,
-                        largeImageURL: largeImageURL,
-                        isLiked: item.likedByUser ?? false
-                    )
-                    mapped.append(photo)
-                }
-
-                await MainActor.run {
-                    self.photos.append(contentsOf: mapped)
-                    self.lastLoadedPage = nextPage
-                    // If we have a UI tests page limit and reached it, stop further loading
-                    if let maxPages = RuntimeEnvironment.uiTestsMaxPages, self.lastLoadedPage >= maxPages {
-                        self.didReachEnd = true
-                    }
-                    self.isLoading = false
-                    NotificationCenter.default.post(name: ImagesListService.didChangeNotification, object: self)
-                }
-            } catch {
-                await MainActor.run { self.isLoading = false }
-                let err = (error as? ImagesListError) ?? .transport(underlying: error)
-                print("fetchPhotosNextPage error:", err.localizedDescription)
-            }
+        guard let url = URL(string: "https://api.unsplash.com/photos/random?count=\(perPage)") else {
+            throw ImagesListError.invalidURL
         }
+        guard let token = await tokenStorage.token, !token.isEmpty else {
+            throw ImagesListError.unauthorized
+        }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await session.data(for: request)
+        guard currentSession == sessionID else { throw CancellationError() }
+        guard let http = response as? HTTPURLResponse else { throw ImagesListError.nonHTTPResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            throw ImagesListError.badStatus(code: http.statusCode, body: nil)
+        }
+
+        let decoder = JSONDecoder.snakeCase()
+        decoder.dateDecodingStrategy = .iso8601
+        let results = try decoder.decode([PhotoResult].self, from: data)
+        var seen = Set(photos.map(\.id))
+        let newPhotos = results.compactMap { item -> Photo? in
+            guard let id = item.id, !id.isEmpty,
+                  let regular = item.urls.regular ?? item.urls.thumb,
+                  seen.insert(id).inserted else { return nil }
+            return Photo(
+                id: id, width: item.width ?? 0, height: item.height ?? 0,
+                createdAt: item.createdAt, welcomeDescription: item.description,
+                thumbImageURL: item.urls.thumb, regularImageURL: regular,
+                largeImageURL: item.urls.full, isLiked: item.likedByUser ?? false
+            )
+        }
+        didReachEnd = results.isEmpty && !photos.isEmpty
+        if newPhotos.isEmpty && !didReachEnd { throw URLError(.resourceUnavailable) }
+        photos.append(contentsOf: newPhotos)
+        lastLoadedPage += 1
     }
 
     func reset() {
+        sessionID = UUID()
         photos.removeAll()
         lastLoadedPage = 0
         isLoading = false
         didReachEnd = false
-        NotificationCenter.default.post(name: ImagesListService.didChangeNotification, object: self)
     }
 }
 
+// Preview likes live only for the lifetime of this sheet.
+final class PreviewImagesListService: ImagesListServiceProtocol {
+    private(set) var photos: [Photo] = (0..<20).compactMap { index in
+        let name = String(index)
+        guard let image = UIImage(named: name) else { return nil }
+        return Photo(
+            id: name, width: Int(image.size.width), height: Int(image.size.height),
+            createdAt: nil, welcomeDescription: nil, thumbImageURL: nil,
+            regularImageURL: nil, largeImageURL: nil, isLiked: false, assetName: name
+        )
+    }
 
+    func fetchPhotosNextPage() async throws {}
 
-
-
-
+    func changeLike(photoId: String, isLike: Bool) async throws -> Bool {
+        guard let index = photos.firstIndex(where: { $0.id == photoId }) else {
+            throw URLError(.resourceUnavailable)
+        }
+        photos[index].isLiked = isLike
+        return isLike
+    }
+}

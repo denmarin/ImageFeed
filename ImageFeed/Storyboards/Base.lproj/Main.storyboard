@@ -112,7 +112,7 @@
         <!--SingleImage-->
         <scene sceneID="foO-b9-e3s">
             <objects>
-                <viewController title="SingleImage" modalPresentationStyle="fullScreen" id="cwA-0C-seG" customClass="SingleImageViewController" customModule="ImageFeed" customModuleProvider="target" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="SingleImageViewController" title="SingleImage" modalPresentationStyle="fullScreen" id="cwA-0C-seG" customClass="SingleImageViewController" customModule="ImageFeed" customModuleProvider="target" sceneMemberID="viewController">
                     <view key="view" contentMode="scaleToFill" id="904-J8-ilj">
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
@@ -224,6 +224,16 @@
                                     <segue destination="xZW-qF-ELm" kind="show" identifier="ShowWebView" id="1it-tS-vaa"/>
                                 </connections>
                             </button>
+                            <button opaque="NO" contentMode="scaleToFill" buttonType="system" translatesAutoresizingMaskIntoConstraints="NO" id="x2e-bS-6fZ">
+                                <rect key="frame" x="16" y="740" width="361" height="48"/>
+                                <accessibility key="accessibilityConfiguration" identifier="PreviewFeed"/>
+                                <buttonConfiguration key="configuration" style="plain" title="Посмотреть без входа">
+                                    <color key="baseForegroundColor" name="YPWhite"/>
+                                </buttonConfiguration>
+                                <connections>
+                                    <action selector="showPreview:" destination="wai-hq-sBv" eventType="touchUpInside" id="Qjb-eD-UhR"/>
+                                </connections>
+                            </button>
                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="unsplashLogo" translatesAutoresizingMaskIntoConstraints="NO" id="c8x-Tm-Yjt">
                                 <rect key="frame" x="166.66666666666666" y="396" width="60" height="60"/>
                                 <constraints>
@@ -237,12 +247,19 @@
                         <constraints>
                             <constraint firstItem="c8x-Tm-Yjt" firstAttribute="centerX" secondItem="Ar6-0R-SS4" secondAttribute="centerX" id="IL4-LF-bIW"/>
                             <constraint firstItem="c8x-Tm-Yjt" firstAttribute="centerY" secondItem="Ar6-0R-SS4" secondAttribute="centerY" id="Ua9-sZ-CcB"/>
+                            <constraint firstItem="x2e-bS-6fZ" firstAttribute="leading" secondItem="KjX-rU-Ang" secondAttribute="leading" id="Vlr-Bk-L4T"/>
+                            <constraint firstItem="x2e-bS-6fZ" firstAttribute="trailing" secondItem="KjX-rU-Ang" secondAttribute="trailing" id="Pz2-QD-fsU"/>
+                            <constraint firstItem="x2e-bS-6fZ" firstAttribute="height" secondItem="KjX-rU-Ang" secondAttribute="height" id="Z9K-it-i9a"/>
+                            <constraint firstItem="x2e-bS-6fZ" firstAttribute="top" secondItem="KjX-rU-Ang" secondAttribute="bottom" constant="12" id="8HD-2G-AvD"/>
                             <constraint firstItem="KjX-rU-Ang" firstAttribute="trailing" secondItem="9Qi-MJ-2SY" secondAttribute="trailing" constant="-16" id="Yb1-E3-UuF"/>
                             <constraint firstItem="KjX-rU-Ang" firstAttribute="leading" secondItem="9Qi-MJ-2SY" secondAttribute="leading" constant="16" id="qHk-gc-tXU"/>
                             <constraint firstItem="KjX-rU-Ang" firstAttribute="bottom" secondItem="Ar6-0R-SS4" secondAttribute="bottom" constant="-124" id="rXD-aK-By6"/>
                         </constraints>
                     </view>
                     <navigationItem key="navigationItem" id="Ljg-d5-h1R"/>
+                    <connections>
+                        <outlet property="loginButton" destination="KjX-rU-Ang" id="seY-7u-2Rg"/>
+                    </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="GN3-4f-2LQ" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>

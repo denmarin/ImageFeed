@@ -8,8 +8,8 @@
 import Foundation
 
 nonisolated enum Constants {
-    public static let accessKey = "0AFUCt3eiA-KgxWWymbCKHuXrBHz9ekf0qVytN75sqU"
-    public static let secretKey = "97reZ7soU27DzlttbsBahlFnZ4gNxTXlIR7LdW472KU"
+    public static let accessKey = Bundle.main.object(forInfoDictionaryKey: "UNSPLASH_ACCESS_KEY") as? String ?? ""
+    public static let secretKey = Bundle.main.object(forInfoDictionaryKey: "UNSPLASH_SECRET_KEY") as? String ?? ""
     public static let redirectURI = "urn:ietf:wg:oauth:2.0:oob"
     public static let accessScope = "public+read_user+write_likes"
 

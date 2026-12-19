@@ -17,6 +17,83 @@ final class Image_FeedUITests: XCTestCase {
         app.launch()
 	}
 	
+	@MainActor
+	func testPreviewFeed() {
+		let preview = app.buttons["PreviewFeed"]
+		XCTAssertTrue(preview.waitForExistence(timeout: 5))
+		preview.tap()
+		let first = app.tables.cells.firstMatch
+		XCTAssertTrue(first.waitForExistence(timeout: 5))
+		let like = first.buttons["likeButton"]
+		XCTAssertFalse(like.isSelected)
+		like.tap()
+		XCTAssertTrue(like.isSelected)
+		first.tap()
+		XCTAssertTrue(app.scrollViews.images.firstMatch.waitForExistence(timeout: 5))
+	}
+
+	@MainActor
+	func testPreviewProfileLikes() {
+		let preview = app.buttons["PreviewFeed"]
+		XCTAssertTrue(preview.waitForExistence(timeout: 5))
+		preview.tap()
+		let profile = app.tabBars.buttons["profileTab"]
+		XCTAssertTrue(profile.waitForExistence(timeout: 5))
+		profile.tap()
+		let openFeed = app.buttons["openFeed"]
+		XCTAssertTrue(openFeed.waitForExistence(timeout: 3))
+		openFeed.tap()
+
+		let first = app.tables.cells.firstMatch.buttons["likeButton"]
+		first.tap()
+		profile.tap()
+		let liked = app.buttons["likedPhoto.0"]
+		XCTAssertTrue(liked.waitForExistence(timeout: 3))
+		liked.tap()
+		let back = app.buttons["navBackButton"]
+		XCTAssertTrue(back.waitForExistence(timeout: 3))
+		back.tap()
+		app.tabBars.buttons["feedTab"].tap()
+		first.tap()
+		profile.tap()
+		XCTAssertTrue(openFeed.waitForExistence(timeout: 3))
+		XCTAssertFalse(liked.exists)
+	}
+
+	@MainActor
+	func testSignInWebViewOpens() throws {
+		let login = app.buttons["Authenticate"]
+		XCTAssertTrue(login.waitForExistence(timeout: 5))
+		try XCTSkipUnless(login.isEnabled, "Requires a configured Unsplash client")
+		login.tap()
+		XCTAssertTrue(app.webViews["authWebView"].waitForExistence(timeout: 8))
+	}
+
+	@MainActor
+	func testProfileGalleryLayout() {
+		let preview = app.buttons["PreviewFeed"]
+		XCTAssertTrue(preview.waitForExistence(timeout: 5))
+		preview.tap()
+		let feed = app.tables.firstMatch
+		XCTAssertTrue(feed.waitForExistence(timeout: 5))
+		var likes = 0
+		for _ in 0..<9 {
+			for button in feed.buttons.matching(identifier: "likeButton").allElementsBoundByIndex where button.isHittable && !button.isSelected {
+				button.tap()
+				XCTAssertTrue(button.isSelected)
+				likes += 1
+				if likes == 9 { break }
+			}
+			if likes == 9 { break }
+			feed.swipeUp(velocity: .slow)
+		}
+		app.tabBars.buttons["profileTab"].tap()
+		let thumbnails = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'likedPhoto.'"))
+		XCTAssertTrue(thumbnails.firstMatch.waitForExistence(timeout: 3))
+		XCTAssertEqual(thumbnails.count, likes)
+		XCTAssertGreaterThanOrEqual(likes, 3)
+	}
+
 	func testAuth() throws {
 		app.buttons["Authenticate"].tap()
 		

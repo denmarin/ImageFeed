@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Photo {
+struct Photo: Codable {
     let id: String
     let width: Int
     let height: Int
@@ -17,4 +17,5 @@ struct Photo {
     let regularImageURL: String?
     let largeImageURL: String?
     var isLiked: Bool
+    var assetName: String? = nil
 }

@@ -109,6 +109,18 @@
         }
       }
     },
+    "x2e-bS-6fZ.configuration.title" : {
+      "comment" : "Class = \"UIButton\"; configuration.title = \"Посмотреть без входа\"; ObjectID = \"x2e-bS-6fZ\";",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Посмотреть без входа"
+          }
+        }
+      }
+    },
     "xZW-qF-ELm.title" : {
       "comment" : "Class = \"UIViewController\"; title = \"WebView\"; ObjectID = \"xZW-qF-ELm\";",
       "extractionState" : "extracted_with_value",

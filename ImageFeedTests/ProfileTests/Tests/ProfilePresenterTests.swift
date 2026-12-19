@@ -43,6 +43,8 @@ final class ProfilePresenterTests: XCTestCase {
 }
 
 final class ProfileViewSpy: ProfileViewProtocol {
+    private(set) var photos: [Photo] = []
+    func showRecentLikes(_ photos: [Photo]) { self.photos = photos }
     private(set) var shown: (name: String, login: String, bio: String)?
     private(set) var avatarURL: URL?
 

@@ -2,6 +2,7 @@
 import Foundation
 
 final class ProfilePresenterSpy: ProfilePresenterProtocol {
+    let isPreview = false
     weak var view: ProfileViewProtocol?
     private(set) var viewDidLoadCalled = false
     private(set) var viewWillAppearCalled = false

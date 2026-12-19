@@ -34,14 +34,20 @@ final class ImagesListCell: UITableViewCell {
         super.prepareForReuse()
         cellImage.image = nil
         dateLabel.text = nil
+        likeButton.isEnabled = true
         likeButton.isSelected = false
 		cellImage.kf.cancelDownloadTask()
     }
     
+    func setLiked(_ isLiked: Bool) {
+        likeButton.isSelected = isLiked
+        likeButton.accessibilityLabel = isLiked ? "Убрать отметку «Нравится»" : "Нравится"
+    }
+
     func configure(image: UIImage, dateText: String, isLiked: Bool) {
         cellImage.image = image
         dateLabel.text = dateText
-        likeButton.isSelected = isLiked
+        setLiked(isLiked)
         
         cellImage.layer.cornerRadius = 16
         cellImage.layer.masksToBounds = true

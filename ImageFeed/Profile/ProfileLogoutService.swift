@@ -20,9 +20,7 @@ final class ProfileLogoutService: ProfileLogoutServiceProtocol {
     func logout() async {
         cleanCookies()
 
-        Task.detached(priority: .utility) {
-            await OAuth2TokenStorage.shared.set(nil)
-        }
+        await OAuth2TokenStorage.shared.set(nil)
 
         ProfileService.shared.reset()
         ProfileImageService.shared.reset()
